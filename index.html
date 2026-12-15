@@ -224,10 +224,10 @@ a { color: var(--accent); }
     <div class="frow"><span class="flabel">轉速</span><div class="chips" id="f-rpm"></div>
       <label class="toggle" for="solo" style="margin-left:auto"><input id="solo" type="checkbox">只看可單買</label>
     </div>
+    <div class="frow"><span class="flabel">快取</span><div class="chips" id="f-cache"></div></div>
+    <div class="frow"><span class="flabel">保固</span><div class="chips" id="f-war"></div></div>
     <div class="frow more">
       <div class="sortbox"><label for="f-series">系列</label><select id="f-series"></select></div>
-      <div class="sortbox"><label for="f-cache">快取</label><select id="f-cache"></select></div>
-      <div class="sortbox"><label for="f-war">保固</label><select id="f-war"></select></div>
       <div class="sortbox"><label for="pmin">價格 NT$</label><input id="pmin" type="number" min="0" step="500" inputmode="numeric" placeholder="最低" aria-label="最低價格"><span aria-hidden="true">–</span><input id="pmax" type="number" min="0" step="500" inputmode="numeric" placeholder="最高" aria-label="最高價格"></div>
     </div>
   </section>
@@ -359,6 +359,8 @@ const GROUPS = {
   cap: [["all", "全部"], ["s", "4TB 以下"], ["m", "6–10TB"], ["l", "12–18TB"], ["xl", "20TB 以上"]],
   rpm: [["all", "全部"], ["slow", "5400 級"], ["fast", "7200 轉"]],
   rec: [["all", "全部"], ["CMR", "CMR"], ["SMR", "SMR"]],
+  cache: [["all", "全部"], ["64", "64MB"], ["128", "128MB"], ["256", "256MB"], ["512", "512MB"]],
+  war: [["all", "全部"], ["2", "2 年"], ["3", "3 年"], ["5", "5 年"]],
 };
 const CAP_TEST = {
   all: () => true,
@@ -396,11 +398,8 @@ function buildChips() {
 function buildSelects() {
   const option = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
   const all = option("all", "全部");
-  const numbers = key => [...new Set(DATA.map(d => d[key]))].sort((a, b) => a - b);
   $("f-series").innerHTML = all + [...new Set(DATA.map(d => d.sk))].sort((a, b) => a.localeCompare(b))
     .map(key => option(key, key.replace("|", " ").trim() + (key.endsWith("|") ? " （未標示）" : ""))).join("");
-  $("f-cache").innerHTML = all + numbers("ca").map(n => option(n, n + "MB")).join("");
-  $("f-war").innerHTML = all + numbers("w").map(n => option(n, n + " 年")).join("");
 }
 
 function matches(d) {
@@ -490,8 +489,6 @@ function render() {
   $("q").value = state.q;
   $("solo").checked = state.solo;
   $("f-series").value = state.series;
-  $("f-cache").value = state.cache;
-  $("f-war").value = state.war;
   // 正在輸入的價格欄不要覆寫，游標才不會跳掉
   for (const id of ["pmin", "pmax"]) if (document.activeElement !== $(id)) $(id).value = state[id];
 }
@@ -513,7 +510,7 @@ $("q").addEventListener("input", event => {
   event.target.setSelectionRange(position, position);
 });
 $("solo").addEventListener("change", event => { state.solo = event.target.checked; render(); });
-for (const [id, key] of [["f-series", "series"], ["f-cache", "cache"], ["f-war", "war"]]) {
+for (const [id, key] of [["f-series", "series"]]) {
   $(id).addEventListener("change", event => { state[key] = event.target.value; render(); });
 }
 for (const id of ["pmin", "pmax"]) {
