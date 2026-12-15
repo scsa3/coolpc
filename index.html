@@ -205,6 +205,8 @@ a { color: var(--accent); }
         <label for="sort">排序</label>
         <select id="sort">
           <option value="ptb:1">每 TB 單價：低到高</option>
+          <option value="name:1">名稱：A 到 Z</option>
+          <option value="name:-1">名稱：Z 到 A</option>
           <option value="ptb:-1">每 TB 單價：高到低</option>
           <option value="price:1">價格：低到高</option>
           <option value="price:-1">價格：高到低</option>
@@ -239,7 +241,7 @@ a { color: var(--accent); }
       <table id="table">
         <thead>
           <tr>
-            <th scope="col">硬碟</th>
+            <th scope="col" data-sort="name"><button type="button">硬碟<span class="arrow"></span></button></th>
             <th scope="col">用途</th>
             <th scope="col" class="num" data-sort="cap"><button type="button">容量<span class="arrow"></span></button></th>
             <th scope="col" data-sort="rpm"><button type="button">轉速 · 快取<span class="arrow"></span></button></th>
@@ -369,11 +371,14 @@ const CAP_TEST = {
   l: c => c >= 12 && c <= 18,
   xl: c => c >= 20,
 };
+// 名稱排序：品牌、系列相同時依容量由小到大
+const byName = (a, b) => a.name.localeCompare(b.name) || a.c - b.c;
 const SORT_KEY = { ptb: d => d.ptb, price: d => d.p, cap: d => d.c, rpm: d => d.r, war: d => d.w };
-const DEFAULT_DIR = { ptb: 1, price: 1, cap: -1, rpm: -1, war: -1 };
+const DEFAULT_DIR = { name: 1, ptb: 1, price: 1, cap: -1, rpm: -1, war: -1 };
 
 DATA.forEach(d => {
   d.ptb = Math.round(d.p / d.c);
+  d.name = [d.b, d.s || d.sr].filter(Boolean).join(" ").toLowerCase();
   d.hay = [d.b, d.m, d.s, d.sr, USAGE[d.u]].filter(Boolean).join(" ").toLowerCase();
   d.sk = d.b + "|" + seriesLabel(d);
 });
@@ -462,7 +467,8 @@ function rowHtml(d, isLowest) {
 
 function render() {
   const key = SORT_KEY[state.sort];
-  const list = DATA.filter(matches).sort((a, b) => (key(a) - key(b)) * state.dir || a.ptb - b.ptb || a.p - b.p);
+  const order = state.sort === "name" ? byName : (a, b) => key(a) - key(b);
+  const list = DATA.filter(matches).sort((a, b) => order(a, b) * state.dir || a.ptb - b.ptb || a.p - b.p);
   const lowest = list.reduce((best, d) => (best === null || d.ptb < best.ptb ? d : best), null);
 
   $("rows").innerHTML = list.map(d => rowHtml(d, d === lowest)).join("");
